@@ -8,3 +8,6 @@ __pycache__/
 source_assets/mh_assets/
 source_assets/*.zip
 source_assets/*.dmg
+
+# web reference photos for landmarks (copyrighted — reference only, never committed)
+source_assets/ref/
