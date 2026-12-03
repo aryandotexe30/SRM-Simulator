@@ -1,0 +1,20 @@
+[out:json][timeout:300];
+(
+  way["highway"](12.8006,80.0212,12.8456,80.0672);
+  way["building"](12.8006,80.0212,12.8456,80.0672);
+  relation["building"](12.8006,80.0212,12.8456,80.0672);
+  way["railway"~"rail|platform"](12.8006,80.0212,12.8456,80.0672);
+  way["natural"~"water|wood|scrub|grassland|wetland|bare_rock"](12.8006,80.0212,12.8456,80.0672);
+  relation["natural"~"water|wood|scrub|wetland"](12.8006,80.0212,12.8456,80.0672);
+  way["waterway"](12.8006,80.0212,12.8456,80.0672);
+  way["landuse"](12.8006,80.0212,12.8456,80.0672);
+  relation["landuse"](12.8006,80.0212,12.8456,80.0672);
+  way["leisure"~"park|pitch|stadium|garden|playground|sports_centre"](12.8006,80.0212,12.8456,80.0672);
+  way["amenity"~"university|college|school|hospital|place_of_worship|bus_station|parking|fuel"](12.8006,80.0212,12.8456,80.0672);
+  relation["amenity"~"university|college|school|hospital"](12.8006,80.0212,12.8456,80.0672);
+  node["place"](12.8006,80.0212,12.8456,80.0672);
+  node["highway"="traffic_signals"](12.8006,80.0212,12.8456,80.0672);
+  node["railway"="station"](12.8006,80.0212,12.8456,80.0672);
+  node["amenity"~"university|college|school|hospital|place_of_worship|bus_station|fuel|restaurant|bank|atm"]["name"](12.8006,80.0212,12.8456,80.0672);
+);
+out geom;

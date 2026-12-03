@@ -1,0 +1,10 @@
+# macOS / editors
+.DS_Store
+__pycache__/
+*.pyc
+# Blender autosave backups
+*.blend1
+# CC0 MakeHuman asset pack (286 MB) — re-download, see README "Rebuild"
+source_assets/mh_assets/
+source_assets/*.zip
+source_assets/*.dmg

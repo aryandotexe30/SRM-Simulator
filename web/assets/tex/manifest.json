@@ -1,0 +1,304 @@
+{
+ "fac_glass_blue": {
+  "bay": 3.0,
+  "floor": 3.75,
+  "emissive": true
+ },
+ "fac_glass_green": {
+  "bay": 3.0,
+  "floor": 3.75,
+  "emissive": true
+ },
+ "fac_glass_dark": {
+  "bay": 3.0,
+  "floor": 3.75,
+  "emissive": true
+ },
+ "fac_office_light": {
+  "bay": 3.0,
+  "floor": 3.75,
+  "emissive": true
+ },
+ "fac_office_dark": {
+  "bay": 3.0,
+  "floor": 3.75,
+  "emissive": true
+ },
+ "fac_brick_red": {
+  "bay": 3.2,
+  "floor": 3.2,
+  "emissive": true
+ },
+ "fac_brick_tan": {
+  "bay": 3.2,
+  "floor": 3.2,
+  "emissive": true
+ },
+ "fac_brick_brown": {
+  "bay": 3.2,
+  "floor": 3.2,
+  "emissive": true
+ },
+ "fac_plaster_cream": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_plaster_white": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_plaster_terracotta": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_siding_white": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_siding_blue": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_siding_yellow": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_siding_grey": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_metal_grey": {
+  "bay": 4.0,
+  "floor": 4.0,
+  "emissive": true
+ },
+ "fac_metal_blue": {
+  "bay": 4.0,
+  "floor": 4.0,
+  "emissive": true
+ },
+ "storefront": {
+  "unit": 6.0,
+  "height": 5.0,
+  "emissive": true
+ },
+ "road_local": {
+  "width": 15.0,
+  "length": 12.0,
+  "emissive": false
+ },
+ "road_arterial": {
+  "width": 30.0,
+  "length": 12.0,
+  "emissive": false
+ },
+ "crosswalk": {
+  "across": 15.0,
+  "along": 4.0,
+  "emissive": false
+ },
+ "asphalt": {
+  "tile": 10.0,
+  "emissive": false
+ },
+ "sidewalk": {
+  "tile": 4.0,
+  "emissive": false
+ },
+ "plaza": {
+  "tile": 8.0,
+  "emissive": false
+ },
+ "concrete": {
+  "tile": 6.0,
+  "emissive": false
+ },
+ "grass": {
+  "tile": 8.0,
+  "emissive": false
+ },
+ "roof_flat": {
+  "tile": 10.0,
+  "emissive": false
+ },
+ "roof_tiles_dark": {
+  "tile": 4.0,
+  "emissive": false
+ },
+ "roof_tiles_red": {
+  "tile": 4.0,
+  "emissive": false
+ },
+ "bark": {
+  "emissive": false
+ },
+ "leaves_oak": {
+  "emissive": false,
+  "alpha": true
+ },
+ "leaves_maple": {
+  "emissive": false,
+  "alpha": true
+ },
+ "leaves_pine": {
+  "emissive": false,
+  "alpha": true
+ },
+ "road_in_2lane": {
+  "width": 7.5,
+  "length": 12.0,
+  "emissive": false
+ },
+ "road_in_oneway3": {
+  "width": 10.5,
+  "length": 12.0,
+  "emissive": false
+ },
+ "road_in_wide": {
+  "width": 9.0,
+  "length": 12.0,
+  "emissive": false
+ },
+ "dirt_red": {
+  "tile": 6.0,
+  "emissive": false
+ },
+ "ground_dry": {
+  "tile": 14.0,
+  "emissive": false
+ },
+ "farmland": {
+  "tile": 24.0,
+  "emissive": false
+ },
+ "railway": {
+  "width": 3.2,
+  "length": 2.4,
+  "emissive": false
+ },
+ "fac_house_pink": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_house_sky": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_house_yellow": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_house_mint": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_house_peach": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_house_lilac": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_campus_white": {
+  "bay": 3.2,
+  "floor": 3.6,
+  "emissive": true
+ },
+ "leaves_palm": {
+  "emissive": false,
+  "alpha": true
+ },
+ "fac_house_cream": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_house_white": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "fac_flat_white": {
+  "bay": 3.0,
+  "floor": 3.0,
+  "emissive": true
+ },
+ "shop_in_0": {
+  "unit": 4.0,
+  "height": 4.2,
+  "emissive": true
+ },
+ "shop_in_1": {
+  "unit": 4.0,
+  "height": 4.2,
+  "emissive": true
+ },
+ "shop_in_2": {
+  "unit": 4.0,
+  "height": 4.2,
+  "emissive": true
+ },
+ "shop_in_3": {
+  "unit": 4.0,
+  "height": 4.2,
+  "emissive": true
+ },
+ "gopuram": {
+  "tile": 4.0,
+  "emissive": false
+ },
+ "wall_plaster": {
+  "tile": 4.0,
+  "emissive": false
+ },
+ "kerb_paint": {
+  "tile": 1.0,
+  "emissive": false
+ },
+ "gate_green": {
+  "tile": 2.0,
+  "emissive": false
+ },
+ "canopy_white": {
+  "tile": 6.0,
+  "emissive": false
+ },
+ "billboard_0": {
+  "tile": 1.0,
+  "emissive": true
+ },
+ "billboard_1": {
+  "tile": 1.0,
+  "emissive": true
+ },
+ "billboard_2": {
+  "tile": 1.0,
+  "emissive": true
+ },
+ "billboard_3": {
+  "tile": 1.0,
+  "emissive": true
+ },
+ "temple_stripes": {
+  "tile": 4.0,
+  "emissive": false
+ },
+ "dome_green": {
+  "tile": 3.0,
+  "emissive": false
+ }
+}
