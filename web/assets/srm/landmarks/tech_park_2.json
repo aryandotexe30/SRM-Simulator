@@ -1,0 +1,43 @@
+{
+ "id": "tech_park_2",
+ "name": "Tech Park 2",
+ "anchor": [
+  182.25,
+  177.66,
+  0.0
+ ],
+ "colliders": [
+  [
+   0,
+   0,
+   0,
+   17.7,
+   20.2,
+   62.3
+  ],
+  [
+   0,
+   -20.6,
+   0,
+   9.5,
+   0.6,
+   0.45
+  ]
+ ],
+ "replaces_osm_ids": [
+  676318049
+ ],
+ "triangles": 1134,
+ "notes": "15 floors + ground, roof 58.8 m, crown to ~62 m. Orange tower, recessed bronze glass panel between orange piers (south & north), giant elliptical entrance arch on the south face, flared dark-brown crown. Skybridge to TP at floor 8 and 'TECH PARK 2' lettering are low-confidence guesses; north panel guessed. Emissive map = lit windows (night).",
+ "references": [
+  "https://commons.wikimedia.org/wiki/File:Tech_Park.jpg",
+  "https://commons.wikimedia.org/wiki/File:SRM_Tech_Park.jpg",
+  "https://commons.wikimedia.org/wiki/File:SRM_Tech_Park_Chennai.jpg",
+  "https://www.youtube.com/watch?v=jrKFGZda2CI (aerial view of Tech Park, DJI Spark)",
+  "https://www.youtube.com/watch?v=KVtHvraJgMg (SRM University 4K drone view)",
+  "https://www.youtube.com/watch?v=CqrdQjHMzW0 (SRM KTR vlog 2026 - Tech Park 2 exterior)",
+  "https://www.youtube.com/watch?v=nP1OYbhsgus (Techpark 2.0 tour)",
+  "https://www.youtube.com/watch?v=BW-yxlD-4vs (Inside Tech Park)",
+  "https://www.youtube.com/watch?v=loO74CXsF6E (SRM KTR full tour 2026)"
+ ]
+}

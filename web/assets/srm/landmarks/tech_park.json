@@ -1,0 +1,51 @@
+{
+ "id": "tech_park",
+ "name": "SRM Tech Park",
+ "anchor": [
+  118.06,
+  172.69,
+  -0.01589
+ ],
+ "colliders": [
+  [
+   -26.15,
+   1.35,
+   0,
+   12.65,
+   21.35,
+   60.5
+  ],
+  [
+   30.9,
+   1.35,
+   0,
+   7.9,
+   21.35,
+   60.5
+  ],
+  [
+   4.75,
+   5.7,
+   0,
+   18.25,
+   17.0,
+   57.1
+  ]
+ ],
+ "replaces_osm_ids": [
+  188582618
+ ],
+ "triangles": 2970,
+ "notes": "15 floors on a +3.0 m entrance level; main roof 56.1 m, end blocks 59.6 m (+plant ~63 m). OSM-shaped: wings front at map y~154, recessed entrance court x~105-141 with the yellow central bay (blue glass grid, 'SRM Tech Park' sign, red canopy & sloped red cap), red stripes and diagonal-window stair cores on the recess back face (map y~161-164). Recess court left free (stairs + #SRM by tp_avenue). Blue glass wings w/ white fins, white end blocks. Rear/roof plant guessed. Emissive map = lit windows.",
+ "references": [
+  "https://commons.wikimedia.org/wiki/File:Tech_Park.jpg",
+  "https://commons.wikimedia.org/wiki/File:SRM_Tech_Park.jpg",
+  "https://commons.wikimedia.org/wiki/File:SRM_Tech_Park_Chennai.jpg",
+  "https://www.youtube.com/watch?v=jrKFGZda2CI (aerial view of Tech Park, DJI Spark)",
+  "https://www.youtube.com/watch?v=KVtHvraJgMg (SRM University 4K drone view)",
+  "https://www.youtube.com/watch?v=CqrdQjHMzW0 (SRM KTR vlog 2026 - Tech Park 2 exterior)",
+  "https://www.youtube.com/watch?v=nP1OYbhsgus (Techpark 2.0 tour)",
+  "https://www.youtube.com/watch?v=BW-yxlD-4vs (Inside Tech Park)",
+  "https://www.youtube.com/watch?v=loO74CXsF6E (SRM KTR full tour 2026)"
+ ]
+}

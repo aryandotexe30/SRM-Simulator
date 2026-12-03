@@ -411,6 +411,21 @@ HOUSE_W = [2, 2, 2, 1.5, 2, 1, 2.5, 2.5]
 SHOP_MATS = ["shop_in_0", "shop_in_1", "shop_in_2", "shop_in_3"]
 DATA["poles"], DATA["wires"], DATA["scooters"], DATA["billboards"] = [], [], [], []
 
+# hand-built landmarks: suppress the OSM footprints they replace and keep their plots clear
+import glob
+LANDMARK_DIR = os.path.join(OUT, "landmarks")
+LANDMARKS = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(LANDMARK_DIR, "*.json"))) if not f.endswith("index.json")]
+REPLACED_OSM = set(i for lm in LANDMARKS for i in lm.get("replaces_osm_ids", []))
+for lm in LANDMARKS:
+    ax, ay, rot = lm["anchor"]
+    for (cx, cy, crot, hl, hw, h) in lm["colliders"]:
+        wx = ax + cx * math.cos(rot) - cy * math.sin(rot)
+        wy = ay + cx * math.sin(rot) + cy * math.cos(rot)
+        r_ = math.hypot(hl, hw) + 2.0
+        occupied.add((wx - r_, wy - r_, wx + r_, wy + r_), (wx, wy, r_))
+json.dump([lm["id"] for lm in LANDMARKS], open(os.path.join(LANDMARK_DIR, "index.json"), "w"))
+print("LANDMARKS", [lm["id"] for lm in LANDMARKS], "replacing OSM", sorted(REPLACED_OSM))
+
 
 def unit(dx, dy):
     l = math.hypot(dx, dy) or 1.0
@@ -785,7 +800,7 @@ for e in ways + rels + nodes:
 real_count = 0
 for e in ways + rels:
     t = e.get("tags", {})
-    if "building" not in t or t.get("building") == "no" or e["id"] in special_ways:
+    if "building" not in t or t.get("building") == "no" or e["id"] in special_ways or e["id"] in REPLACED_OSM:
         continue
     rings = [e["pts"]] if e["type"] == "way" else rel_outer_rings(e)
     for ring in rings:
@@ -965,7 +980,7 @@ for ring, density in tree_zones:
     area = abs(signed_area(ring))
     for _ in range(min(4000, int(area * density))):
         p = (R.uniform(min(xs), max(xs)), R.uniform(min(ys), max(ys)))
-        if point_in_poly(p, ring) and not near_road(p, 1.5) and free_spot(p[0], p[1], 1.2):
+        if point_in_poly(p, ring) and not near_road(p, 1.5) and free_spot(p[0], p[1], 1.2):  # (free_spot includes landmark plots)
             DATA["trees"].append([round(p[0], 2), round(p[1], 2), R.choice((0, 0, 1, 3)), round(R.uniform(0.8, 1.3), 2), round(R.uniform(0, 6.28), 2)])
 # scattered roadside trees + open-ground trees (the area is very green)
 for _ in range(16000):

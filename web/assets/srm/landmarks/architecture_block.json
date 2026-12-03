@@ -1,0 +1,38 @@
+{
+ "id": "architecture_block",
+ "name": "Architecture Block",
+ "anchor": [
+  -22.05,
+  122.33,
+  1.58331
+ ],
+ "colliders": [
+  [
+   -0.559,
+   1.06,
+   0.0,
+   23.848,
+   25.33,
+   21.4
+  ],
+  [
+   -0.185,
+   -27.77,
+   0.0,
+   9.45,
+   3.5,
+   6.4
+  ]
+ ],
+ "replaces_osm_ids": [
+  188582615
+ ],
+ "triangles": 3030,
+ "notes": "One continuous G+4 (~20 m roof, ~22 m parapet/frames) complex facing east onto the plaza in front of Tech Park; MBA (south) and Architecture (north) are identical modules: dark-grey ACP frame, central teal curtain wall with school name and yellow transom, flanking bays of white horizontal louvres over blue glass, white L-frame, white 6-column entrance portico, white parapet with yellow blocks, rooftop name board; side/rear walls SRM pink plaster with windows. Front from photos (high confidence); side/rear/roof details inferred from aerials (medium). School of Architecture & Interior Design module; identical design to the MBA module (it is not a separately 'expressive' building \u2014 the photos show the shared modular facade).",
+ "references": [
+  "https://webstor.srmist.edu.in/web_assets/srm_mainsite/files/2019/structure-and-infrastructure.pdf (photos: School of Architecture front elevation; both modules from the street; aerials from Tech Park)",
+  "https://i.ibb.co/bLk4XNh/mba.png (SRM School of Management front, via https://jc8223.github.io/SrmExplorer/)",
+  "https://newsitepreview.srmist.edu.in/?p=23972 (building list: M.B.A. Block plinth 1515 m2, MBA Annexure I/II)",
+  "https://www.shiksha.com/college/srm-school-of-law-kattankulathur-chennai-225211/reviews (law block described as 5 floors)"
+ ]
+}

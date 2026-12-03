@@ -204,6 +204,7 @@ async function boot(map) {
   $('status').textContent = 'Building the world…';
   await new Promise((r) => setTimeout(r, 30));
   setupCity(city.scene);
+  if (OSM()) await loadLandmarks();
   setupCars(cars.scene);
   setupProps(prp.scene);
   setupNearPool();
@@ -230,6 +231,39 @@ async function boot(map) {
     if (qs.has('walk')) keys.add('KeyW');
   }
   requestAnimationFrame(loop);
+}
+
+// ------------------------------------------------------------------------------------------ hand-built landmarks (SRM map)
+const landmarkColliders = [];
+async function loadLandmarks() {
+  let ids = [];
+  try { ids = await fetch('assets/srm/landmarks/index.json').then((r) => (r.ok ? r.json() : [])); } catch (e) { ids = []; }
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const [meta, g] = await Promise.all([fetch(`assets/srm/landmarks/${id}.json`).then((r) => r.json()), loadGLB(`assets/srm/landmarks/${id}.glb`, 'props')]);
+      const [ax, ay, rot] = meta.anchor;
+      const root = g.scene;
+      root.position.set(ax, 0.02, -ay);
+      root.rotation.y = rot;
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of ms) {
+          if (m.emissiveMap && !emissiveMats.includes(m)) { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0; emissiveMats.push(m); }
+          if (m.map) m.map.anisotropy = MAX_ANISO;
+          if (m.transparent && m.opacity > 0.95) m.transparent = false;
+        }
+      });
+      root.updateMatrixWorld(true);
+      scene.add(root);
+      for (const [cx, cy, crot, hl, hw, h] of meta.colliders) {
+        const wx = ax + cx * Math.cos(rot) - cy * Math.sin(rot), wy = ay + cx * Math.sin(rot) + cy * Math.cos(rot);
+        landmarkColliders.push([wx, -wy, rot + crot, hl, hw, h, meta.name]);
+      }
+      DATA.labels.push([meta.name, ax, -ay, 'building']);
+    } catch (e) { console.warn('landmark failed', id, e); }
+  }));
 }
 
 // ------------------------------------------------------------------------------------------ city
@@ -489,6 +523,7 @@ const parkedColliders = new Map();
 function buildColliders() {
   if (OSM()) for (const [cx, cz, a, hl, hw, top, name] of DATA.buildings) addOBB(cx, cz, a, hl, hw, top, name ? { name } : null);
   else for (const [x0, y0, x1, y1, top] of DATA.buildings) addCollider(x0, -y1, x1, -y0, top);
+  for (const [cx, cz, a, hl, hw, top, name] of landmarkColliders) addOBB(cx, cz, a, hl, hw, top, { name });
   for (const [x, y, k, s] of DATA.trees) { const r = 0.28 * s; addCollider(x - r, -y - r, x + r, -y + r, 6); }
   for (const [x, y] of DATA.lamps) addCollider(x - 0.14, -y - 0.14, x + 0.14, -y + 0.14, 8);
   for (const [x, y] of DATA.tlights) addCollider(x - 0.14, -y - 0.14, x + 0.14, -y + 0.14, 6);

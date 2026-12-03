@@ -1,0 +1,94 @@
+{
+ "id": "arch_gate",
+ "name": "SRM Arch Gate",
+ "anchor": [
+  -288.31,
+  322.3,
+  0.46927
+ ],
+ "colliders": [
+  [
+   0.0,
+   0.0,
+   0.0,
+   2.62,
+   2.25,
+   12.5
+  ],
+  [
+   -10.19,
+   0.0,
+   0.0,
+   2.31,
+   2.65,
+   14.6
+  ],
+  [
+   10.19,
+   0.0,
+   0.0,
+   2.31,
+   2.65,
+   14.6
+  ],
+  [
+   -17.75,
+   0.0,
+   0.0,
+   5.25,
+   0.45,
+   1.7
+  ],
+  [
+   17.75,
+   0.0,
+   0.0,
+   5.25,
+   0.45,
+   1.7
+  ],
+  [
+   0.0,
+   4.6,
+   0.0,
+   0.8,
+   0.8,
+   3.0
+  ],
+  [
+   11.9,
+   -6.0,
+   0.0,
+   1.9,
+   1.4,
+   3.2
+  ],
+  [
+   15.0,
+   4.5,
+   0.0,
+   1.0,
+   1.0,
+   3.2
+  ],
+  [
+   -17.0,
+   5.5,
+   0.0,
+   0.9,
+   0.9,
+   3.9
+  ]
+ ],
+ "replaces_osm_ids": [],
+ "triangles": 40642,
+ "notes": "Twin-arch pink/white main entrance arch of SRM IST Kattankulathur. Location not in OSM: placed spanning the divided campus driveway (OSM ways 188574995 out / 1548540070 in) that leaves the NH service road / GST Road at Potheri on the NW edge of campus, ~25 m in from the road so a forecourt lies in front; arches are centred on the two one-way lanes (local x = +/-5.25; in-lane +X, out-lane -X). Local +Y faces GST Road. Exact position along the driveway is an estimate (+/- 20 m). Dimensions estimated from people/vehicles in video frames. Tamil text uses the OSM name:ta of the institute (real wording unverified). Lanes are passable; median island under the pier.",
+ "references": [
+  "https://www.youtube.com/watch?v=jCl_oL1warU",
+  "https://www.youtube.com/watch?v=yO0SQ4LSdgA",
+  "https://www.youtube.com/watch?v=-U6KZii3zec",
+  "https://www.youtube.com/watch?v=utRH1siNVik",
+  "https://www.openstreetmap.org/way/188574995",
+  "https://www.openstreetmap.org/way/1548540070"
+ ]
+}

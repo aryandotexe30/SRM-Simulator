@@ -1,0 +1,51 @@
+{
+ "id": "tp_ganesan_auditorium",
+ "name": "T.P. Ganesan Auditorium",
+ "anchor": [
+  264.0,
+  203.0,
+  0.0
+ ],
+ "colliders": [
+  [
+   0.0,
+   0.0,
+   0.0,
+   53.0,
+   41.0,
+   18.0
+  ],
+  [
+   -2.0,
+   -45.5,
+   0.0,
+   51.5,
+   4.5,
+   1.2
+  ],
+  [
+   -37.0,
+   -42.5,
+   0.0,
+   5.5,
+   1.5,
+   17.5
+  ],
+  [
+   23.0,
+   -42.5,
+   0.0,
+   5.5,
+   1.5,
+   17.5
+  ]
+ ],
+ "replaces_osm_ids": [],
+ "triangles": 11671,
+ "notes": "Not mapped in OSM. Placed on the large unmapped hall at the east end of 'SRM Auditorium Road' (north side), map x 211..317, y 162..244, visible on ESRI World Imagery as an 82x45 m light gable roof (main hall, estate office gives 206'x121'6\" = 63x37 m inside, 3000 seats) plus a 106x38 m rear block with solar panels. Entrance facade faces south onto the road and the open ground beyond; the only exterior photo (SRM estate-office PDF) shows the SW corner with Tech Park 2 behind, consistent with this placement. Facade style (cream classical wings on blue-grey base, blue rusticated pavilions with arched glazing, white colonnade w/ blue capitals, balustraded terrace, globe, blue roof sign) follows that photo; north/east elevations, exact heights (wings 14 m, hall ridge 21.5 m, pavilions ~21 m to pediment apex) and the rear block are inferred. Tamil sign line is a white strip (no Tamil font).",
+ "references": [
+  "https://webstor.srmist.edu.in/web_assets/downloads/2021/dr-t-p-ganesan-and-seminar-hall.pdf",
+  "https://dental.srmist.edu.in/highlights/auditorium/",
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (satellite, location only)"
+ ]
+}

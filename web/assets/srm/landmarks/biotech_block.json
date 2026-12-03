@@ -1,0 +1,44 @@
+{
+ "id": "biotech_block",
+ "name": "Biotech Block",
+ "anchor": [
+  -16.96,
+  199.01,
+  0.0
+ ],
+ "colliders": [
+  [
+   -1.989,
+   0.219,
+   0.0,
+   26.783,
+   21.977,
+   38.1
+  ],
+  [
+   -29.573,
+   0.219,
+   0.0,
+   0.85,
+   6.4,
+   38.1
+  ],
+  [
+   -35.169,
+   0.04,
+   -1.534,
+   7.5,
+   0.6,
+   5.3
+  ]
+ ],
+ "replaces_osm_ids": [
+  64400114
+ ],
+ "triangles": 5949,
+ "notes": "School of Bioengineering (Biotech Block), SRM KTR. G+9 (~10 floors, roof 36.9 m, parapet 38.1 m, glass bay 39.4 m). OSM's curved west end treated as approximate: west face built FLAT (~44 m) at the footprint's westernmost line, as in the photo, with a gently bowed (1.6 m) central blue reflective curtain wall with silver bands and 'SRM School of Bio-Engineering' lettering, white grooved wings with pilasters, full-height red corner fins, columned portico + blue name board, front lawn/maroon beds/topiary. Main facade matches SRMIST photo; N/S/E facades, rooftop plant and exact floor count are educated guesses.",
+ "references": [
+  "https://webstor.srmist.edu.in/web_assets/srm_mainsite/files/2019/structure-and-infrastructure.pdf",
+  "https://www.openstreetmap.org/way/64400114"
+ ]
+}

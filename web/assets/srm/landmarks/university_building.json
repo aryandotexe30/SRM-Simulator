@@ -1,0 +1,65 @@
+{
+ "id": "university_building",
+ "name": "SRM University Building",
+ "anchor": [
+  -196.6,
+  37.25,
+  -0.16415
+ ],
+ "colliders": [
+  [
+   -2.0,
+   0.0,
+   0.0,
+   27.5,
+   27.5,
+   60.3
+  ],
+  [
+   -32.088,
+   -9.005,
+   0.0,
+   3.182,
+   18.505,
+   13.9
+  ],
+  [
+   28.788,
+   -5.905,
+   0.0,
+   3.788,
+   21.905,
+   13.9
+  ],
+  [
+   -2.0,
+   -28.5,
+   0.0,
+   9.0,
+   1.6,
+   8.6
+  ],
+  [
+   -37.489,
+   -10.0,
+   0.0,
+   2.3,
+   6.0,
+   7.0
+  ]
+ ],
+ "replaces_osm_ids": [
+  718914045
+ ],
+ "triangles": 17720,
+ "notes": "G+14 (15 floors x 3.9 m = 58.5 m roof, ~62 m parapet, ~68 m to top of rooftop SRM sign). White chamfered square tower with 3 tiers of arched blue-glass windows, glass-strip podium, south entrance plaza ('SRM Central Library'), low G+2 wings filling OSM footprint, west portico. Main facade = local -Y (south).",
+ "references": [
+  "https://commons.wikimedia.org/wiki/File:SRMIST_University_Block.jpg",
+  "https://www.youtube.com/watch?v=UPKvoNaDONk",
+  "https://www.youtube.com/watch?v=O4PQIIFtnh4",
+  "https://www.youtube.com/watch?v=qK89BA22eWM",
+  "https://www.youtube.com/watch?v=loO74CXsF6E",
+  "https://www.youtube.com/watch?v=FouOfdGPMVY",
+  "https://newsitepreview.srmist.edu.in/library"
+ ]
+}
