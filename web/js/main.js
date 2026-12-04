@@ -212,6 +212,7 @@ async function boot(map) {
   setupCharacter(chr);
   buildColliders();
   setupTraffic();
+  spawnShowcaseAlto();
   setupMultiplayer();
   buildMaps();
   applyQuality();
@@ -354,7 +355,20 @@ function setupCars(root) {
   if (!CAR_MODELS.length) throw new Error('no car models found in cars.glb');
   console.log('car models:', CAR_MODELS.map((c) => c.label).join(', '));
 }
-const modelFor = (i) => i % CAR_MODELS.length;
+// Car mix: the Alto is India's most common car, so ~30% of cars are Altos; the parked cars nearest the
+// spawn point are always Altos so you meet one straight away. Deterministic, so every player sees the same cars.
+const ALTO_SHARE = 0.3;
+let spawnAltos = new Set();
+function modelFor(i) {
+  const n = CAR_MODELS.length;
+  if (n === 1 || spawnAltos.has(i)) return 0;
+  const x = Math.sin(i * 78.233 + 1.7) * 43758.5453, r = x - Math.floor(x);
+  return r < ALTO_SHARE ? 0 : 1 + (i % (n - 1));
+}
+function pickSpawnAltos() {
+  const [sx, sy] = DATA.spawn;
+  spawnAltos = new Set(DATA.cars.map((c, i) => [Math.hypot(c[0] - sx, c[1] - sy), i]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((e) => e[1]));
+}
 // Distant parked cars: every part merged into ONE geometry with per-vertex colours (alpha = paint mask),
 // so a whole chunk of one model is a single draw call while instance colours still only tint the paint.
 const lodMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25, name: 'car_paint' });
@@ -388,6 +402,7 @@ function pickColor(md, seed) {
   return 0;
 }
 function setupProps(root) {
+  pickSpawnAltos();
   CAR_MODELS.forEach((md, mi) => { props[`car:${mi}`] = md.lod; });
   for (const name of ['tree_oak', 'tree_maple', 'tree_pine', 'tree_palm', 'streetlamp', 'traffic_light', 'bench', 'epole', 'scooter_red', 'scooter_grey', 'billboard_a', 'billboard_b']) {
     const obj = root.getObjectByName(name);
@@ -908,6 +923,23 @@ function nearestTrafficCar(maxD) {
   }
   return best;
 }
+// a drivable white Alto parked on the road right next to where you start
+function spawnShowcaseAlto() {
+  const md = CAR_MODELS[0];
+  let x, z, h;
+  if (OSM()) {
+    const r = nearestRoad(state.pos.x, state.pos.z, 200, (sg) => ['residential', 'service', 'tertiary', 'unclassified', 'living_street'].includes(sg.cls));
+    if (!r) return;
+    const off = r.seg.w / 2 - 1.0;
+    x = r.px + Math.sin(r.dir) * off; z = r.pz + Math.cos(r.dir) * off; h = r.dir;
+  } else { x = state.pos.x - 5.5; z = state.pos.z + 2; h = Math.PI / 2; }
+  const ci = 0;
+  const obj = makeCarObject(md, md.colors[ci]);
+  obj.position.set(x, groundAt(x, z), z); obj.rotation.y = h; scene.add(obj);
+  const fc = { obj, h, model: md, colorIdx: ci };
+  fc.collider = addOBB(x, z, h, md.dims[0] / 2 + 0.05, md.dims[1] / 2 + 0.05, 1.5, { free: fc });
+  freeCars.push(fc);
+}
 function stealCar(t) {
   // carjack: the driver is pulled out (and is not pleased), you take the wheel
   const md = CAR_MODELS[t.model];
@@ -1097,7 +1129,8 @@ const N_TRAFFIC = 110;
 const LANE = (cw) => (cw > 20 ? [3.9, 10.6] : [2.6]);
 function setupTraffic() {
   // one instanced set per car model; car i always uses model i % n
-  const per = CAR_MODELS.map((_, mi) => Math.ceil((N_TRAFFIC - mi) / CAR_MODELS.length));
+  const trafficModel = (i) => modelFor(100000 + i);
+  const per = CAR_MODELS.map((_, mi) => Array.from({ length: N_TRAFFIC }, (_, i) => trafficModel(i)).filter((m) => m === mi).length || 1);
   trafficMeshes = CAR_MODELS.map((md, mi) => md.hi.map((p) => {
     const im = new THREE.InstancedMesh(p.geo, p.mat, per[mi]);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -1105,7 +1138,7 @@ function setupTraffic() {
     scene.add(im); im.userData.m = p.m; return im;
   }));
   for (let i = 0; i < N_TRAFFIC; i++) {
-    const mi = i % CAR_MODELS.length, md = CAR_MODELS[mi];
+    const mi = trafficModel(i), md = CAR_MODELS[mi];
     traffic.push({ active: false, x: 0, z: 0, h: 0, model: mi, color: md.colors[pickColor(md, 100000 + i)] });
   }
   trafficLod = CAR_MODELS.map((md, mi) => {
