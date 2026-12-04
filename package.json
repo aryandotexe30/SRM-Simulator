@@ -1,0 +1,11 @@
+{
+  "name": "srm-simulator",
+  "private": true,
+  "type": "module",
+  "description": "SRM Simulator — static three.js game in web/ plus a WebSocket multiplayer relay in api/mp.js (Vercel Functions).",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "ioredis": "^5.4.1",
+    "ws": "^8.18.0"
+  }
+}

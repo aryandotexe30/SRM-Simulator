@@ -11,3 +11,4 @@ source_assets/*.dmg
 
 # web reference photos for landmarks (copyrighted — reference only, never committed)
 source_assets/ref/
+node_modules/

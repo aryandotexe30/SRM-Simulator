@@ -20,7 +20,7 @@ export class GameAudio {
       return b;
     };
     this.white = mk(2, false); this.brown = mk(4, true);
-    this._engine(); this._screech(); this._ambience(); this._traffic();
+    this._engine(); this._ambience(); this._traffic();
     await Promise.all(SHOUTS.map(async (n) => {
       for (let attempt = 0; attempt < 4 && !this.buffers[n]; attempt++) {
         try { const r = await fetch(`assets/audio/${n}.wav`); this.buffers[n] = await ctx.decodeAudioData(await r.arrayBuffer()); }
@@ -49,46 +49,93 @@ export class GameAudio {
   }
 
   // ---------------------------------------------------------------- engine (player car)
+  // Modelled like a real 4-cylinder: a harmonic-rich firing waveform at rpm/30 Hz, combustion noise that pulses
+  // with every firing, an uneven half-order rumble, an exhaust-pipe resonance (short feedback comb) and a
+  // throttle-dependent tone (open throttle = brighter & louder, lift-off = muffled). Plus tyre roar & wind.
   _engine() {
     const c = this.ctx;
-    const g = this.engGain = c.createGain(); g.gain.value = 0;
-    const lp = this.engLP = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; lp.Q.value = 2.5;
-    const shaper = c.createWaveShaper();
-    const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 2.5); }
-    shaper.curve = curve;
-    this.engOsc = [];
-    for (const [type, mul, vol] of [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 2.01, 0.18], ['sine', 0.25, 0.6]]) {
-      const o = c.createOscillator(); o.type = type; o.frequency.value = 40 * mul;
-      const og = c.createGain(); og.gain.value = vol; o.connect(og); og.connect(shaper); o.start(); this.engOsc.push([o, mul]);
+    this.engOut = c.createGain(); this.engOut.gain.value = 0;
+    // tone shaping: low-pass that opens with rpm/throttle, a little low-end body, pipe resonance
+    this.engLP = c.createBiquadFilter(); this.engLP.type = 'lowpass'; this.engLP.frequency.value = 500; this.engLP.Q.value = 0.9;
+    const body = c.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 110; body.gain.value = 5; body.Q.value = 0.8;
+    const pipeIn = c.createGain(), pipeDelay = c.createDelay(0.05), pipeFb = c.createGain(), pipeMix = c.createGain();
+    pipeDelay.delayTime.value = 0.0042; pipeFb.gain.value = 0.42; pipeMix.gain.value = 0.55;
+    pipeIn.connect(pipeDelay); pipeDelay.connect(pipeFb); pipeFb.connect(pipeDelay); pipeDelay.connect(pipeMix);
+    const sum = c.createGain();
+    sum.connect(this.engLP); this.engLP.connect(body); body.connect(pipeIn); body.connect(this.engOut); pipeMix.connect(this.engOut);
+    this.engOut.connect(this.master);
+
+    // 1) firing waveform: decaying harmonic series with uneven phases (real engines are not pure tones)
+    const N = 40, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
+    for (let k = 1; k <= N; k++) {
+      const amp = (k === 1 ? 1 : k === 2 ? 0.75 : 0.9 / Math.pow(k, 0.85)) * (k % 2 ? 1 : 0.8);
+      const ph = Math.sin(k * 12.9898) * Math.PI;
+      re[k] = amp * Math.cos(ph); im[k] = amp * Math.sin(ph);
     }
-    const n = this._noise(); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.8;
-    const ng = this.engNoise = c.createGain(); ng.gain.value = 0.05; n.connect(bp); bp.connect(ng); ng.connect(lp); n.start();
-    shaper.connect(lp); lp.connect(g); g.connect(this.master);
+    this.fireOsc = c.createOscillator(); this.fireOsc.setPeriodicWave(c.createPeriodicWave(re, im));
+    const fireG = c.createGain(); fireG.gain.value = 0.32;
+    const shaper = c.createWaveShaper(); const curve = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) { const x = i / 1024 - 1; curve[i] = Math.tanh(x * 1.8) / Math.tanh(1.8); }
+    shaper.curve = curve;
+    this.fireOsc.connect(fireG); fireG.connect(shaper); shaper.connect(sum);
+    // 2) half-order rumble (cylinder-to-cylinder variation)
+    this.subOsc = c.createOscillator(); this.subOsc.type = 'sine';
+    const subG = c.createGain(); subG.gain.value = 0.22; this.subOsc.connect(subG); subG.connect(sum);
+    // 3) combustion noise amplitude-modulated at the firing frequency
+    const noise = this._noise(); const nbp = c.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.value = 900; nbp.Q.value = 0.7;
+    this.combG = c.createGain(); this.combG.gain.value = 0;
+    this.pulseOsc = c.createOscillator(); this.pulseOsc.type = 'sawtooth';
+    const pulseDepth = c.createGain(); pulseDepth.gain.value = 0.5;
+    this.pulseOsc.connect(pulseDepth); pulseDepth.connect(this.combG.gain);
+    this.combLevel = c.createConstantSource(); this.combLevel.offset.value = 0.08; this.combLevel.connect(this.combG.gain);
+    noise.connect(nbp); nbp.connect(this.combG); this.combG.connect(sum);
+    // 4) slow random wobble on the revs (idle hunting / load variation)
+    this.wob = c.createOscillator(); this.wob.frequency.value = 3.1; const wobG = c.createGain(); wobG.gain.value = 9;
+    this.wob.connect(wobG); wobG.connect(this.fireOsc.detune); wobG.connect(this.subOsc.detune);
+    for (const o of [this.fireOsc, this.subOsc, this.pulseOsc, this.wob]) o.start();
+    this.combLevel.start(); noise.start();
+
+    // tyre roar + wind (speed dependent, never skids)
+    const road = this._noise(this.brown); const rlp = c.createBiquadFilter(); rlp.type = 'lowpass'; rlp.frequency.value = 420;
+    this.roadG = c.createGain(); this.roadG.gain.value = 0; road.connect(rlp); rlp.connect(this.roadG); this.roadG.connect(this.master); road.start();
+    const wind = this._noise(); const whp = c.createBiquadFilter(); whp.type = 'bandpass'; whp.frequency.value = 1400; whp.Q.value = 0.4;
+    this.windG = c.createGain(); this.windG.gain.value = 0; wind.connect(whp); whp.connect(this.windG); this.windG.connect(this.master); wind.start();
+    this.engOn = false;
   }
-  setEngine(on, rpm, throttle) {
+  setEngine(on, rpm, throttle, speed = 0) {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, f = rpm / 60 * 1.5; // 3-4 cylinder firing frequency
-    for (const [o, mul] of this.engOsc) o.frequency.setTargetAtTime(f * mul, t, 0.05);
-    this.engLP.frequency.setTargetAtTime(350 + throttle * 1600 + rpm * 0.15, t, 0.08);
-    this.engNoise.gain.setTargetAtTime(0.03 + throttle * 0.12, t, 0.08);
-    this.engGain.gain.setTargetAtTime(on ? 0.16 + throttle * 0.14 : 0, t, on ? 0.15 : 0.3);
+    const t = this.ctx.currentTime;
+    if (on && !this.engOn) this._starter();
+    this.engOn = on;
+    const f = rpm / 30;                       // 4-cylinder four-stroke: 2 firings per revolution
+    this.fireOsc.frequency.setTargetAtTime(f, t, 0.06);
+    this.subOsc.frequency.setTargetAtTime(f / 2, t, 0.06);
+    this.pulseOsc.frequency.setTargetAtTime(f, t, 0.06);
+    const load = Math.max(0, Math.min(1, throttle));
+    this.engLP.frequency.setTargetAtTime(260 + rpm * 0.22 + load * 1400, t, 0.12);
+    this.combLevel.offset.setTargetAtTime(0.05 + load * 0.25, t, 0.1);
+    this.wob.frequency.setTargetAtTime(rpm < 1100 ? 3.1 : 0.7, t, 0.5);
+    const cranking = t < (this.starterUntil || 0);
+    const vol = on && !cranking ? 0.12 + load * 0.16 + Math.min(1, rpm / 6000) * 0.06 : 0;
+    this.engOut.gain.setTargetAtTime(vol, t, on ? 0.12 : 0.35);
+    const v = on ? Math.min(1, speed / 30) : 0;
+    this.roadG.gain.setTargetAtTime(v * 0.5, t, 0.3);
+    this.windG.gain.setTargetAtTime(v * v * 0.18, t, 0.4);
+  }
+  _starter() {   // key turn: starter motor whirr, then the engine catches
+    const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(55, t); o.frequency.linearRampToValueAtTime(80, t + 0.55);
+    const am = c.createOscillator(); am.frequency.value = 11; const amG = c.createGain(); amG.gain.value = 0.5; am.connect(amG);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.05); g.gain.setValueAtTime(0.18, t + 0.5); g.gain.linearRampToValueAtTime(0, t + 0.62);
+    amG.connect(g.gain);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    o.connect(lp); lp.connect(g); g.connect(this.master); o.start(t); am.start(t); o.stop(t + 0.7); am.stop(t + 0.7);
+    this.starterUntil = t + 0.5;
   }
 
-  // ---------------------------------------------------------------- tyre screech
-  _screech() {
-    const c = this.ctx;
-    const n = this._noise();
-    const b1 = c.createBiquadFilter(); b1.type = 'bandpass'; b1.frequency.value = 2100; b1.Q.value = 14;
-    const b2 = c.createBiquadFilter(); b2.type = 'bandpass'; b2.frequency.value = 3200; b2.Q.value = 18;
-    const lfo = c.createOscillator(); lfo.frequency.value = 7; const lg = c.createGain(); lg.gain.value = 180; lfo.connect(lg); lg.connect(b1.frequency); lfo.start();
-    const g = this.scrGain = c.createGain(); g.gain.value = 0;
-    const boost = c.createGain(); boost.gain.value = 9;
-    n.connect(b1); n.connect(b2); b1.connect(boost); b2.connect(boost); boost.connect(g); g.connect(this.master); n.start();
-  }
-  setScreech(level) {
-    if (!this.ctx) return;
-    this.scrGain.gain.setTargetAtTime(Math.min(1, level) * 0.32, this.ctx.currentTime, level > 0.05 ? 0.04 : 0.12);
-  }
+  // tyre screech intentionally removed (kept as a no-op so older callers stay harmless)
+  _screech() {}
+  setScreech() {}
 
   // ---------------------------------------------------------------- ambience & nearest traffic engine
   _ambience() {

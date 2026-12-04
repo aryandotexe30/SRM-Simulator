@@ -80,6 +80,14 @@ $B -b --python blender_scripts/character.py -- ~/Documents/Game     # needs the 
 $B -b --factory-startup --python blender_scripts/build_cars.py -- ~/Documents/Game
 ```
 
+## Multiplayer
+Online play runs on Vercel Functions WebSockets (`api/mp.js`, ~8 updates/s per player).
+Open the game, enter a **room code** on the start screen (or press **P** in game → Create new room → Copy invite link)
+and share it. Everyone in the same room sees each other walking and driving; **E** next to a friend's car lets
+you ride as a passenger, **H** honks. Optional for larger groups: add **Upstash Redis** from the Vercel
+Marketplace to the project (it sets `REDIS_URL`/`KV_URL`) so players on different function instances still see
+each other. Local test: `node dev/mp-dev.mjs` then open the game with `?mpserver=ws://127.0.0.1:8790`.
+
 ## Deploy (Vercel)
 The game is a static site in `web/`. In Vercel: **Add New → Project → import this repo → Root Directory: `web`**,
 Framework preset **Other**, leave build/install commands empty → Deploy. `web/vercel.json` sets caching headers.

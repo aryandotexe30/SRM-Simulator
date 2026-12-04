@@ -7,6 +7,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import Stats from 'three/addons/libs/stats.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GameAudio } from './audio.js';
+import { Multiplayer } from './mp.js';
 const sfx = new GameAudio();
 
 const $ = (id) => document.getElementById(id);
@@ -178,7 +179,7 @@ const loadGLB = (url, key) => new Promise((res, rej) => gltf.load(url, res, (e) 
 
 let DATA, L, W, HALF;
 const world = { colliders: [], grid: new Map(), CELL: 40 };
-let player, mixer, actions = {}, current = null, charRoot;
+let player, mixer, actions = {}, current = null, charRoot, charClips = [], mp = null;
 const props = {};
 
 let MAPID = 'srm';
@@ -211,6 +212,7 @@ async function boot(map) {
   setupCharacter(chr);
   buildColliders();
   setupTraffic();
+  setupMultiplayer();
   buildMaps();
   applyQuality();
   updateTime(0, true);
@@ -219,7 +221,11 @@ async function boot(map) {
   $('status').textContent = `${DATA.buildings.length.toLocaleString()} buildings · ${DATA.trees.length.toLocaleString()} trees · ${DATA.cars.length.toLocaleString()} parked cars`;
   $('bar').style.width = '100%';
   const btn = $('play'); btn.disabled = false; btn.textContent = 'Click to play';
-  btn.onclick = () => { $('overlay').style.display = 'none'; canvas.requestPointerLock(); started = true; sfx.init(); };
+  btn.onclick = () => {
+    $('overlay').style.display = 'none'; canvas.requestPointerLock(); started = true; sfx.init();
+    const room = $('mproom').value.trim(), name = $('mpname').value.trim();
+    if (room) mp.join(room, name || 'Player');
+  };
   const qs = new URLSearchParams(location.search);
   if (qs.has('autostart')) {           // test / screenshot mode
     $('overlay').style.display = 'none'; started = true;
@@ -775,6 +781,7 @@ function setupCharacter(g) {
   player = new THREE.Group();
   player.add(charRoot);
   scene.add(player);
+  charClips = g.animations;
   mixer = new THREE.AnimationMixer(charRoot);
   for (const clip of g.animations) actions[clip.name] = mixer.clipAction(clip);
   for (const k of ['idle', 'walk', 'run', 'jump']) if (!actions[k]) console.warn('missing animation', k, Object.keys(actions));
@@ -794,12 +801,18 @@ const keys = new Set();
 let started = false, locked = false, mapOpen = false;
 addEventListener('keydown', (e) => {
   if (!started) return;
+  if (e.target && e.target.tagName === 'INPUT') return;
   keys.add(e.code);
   sfx.init();
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'KeyN') { timeOfDay = isNight() ? 10.5 : 21.5; updateTime(0, true); toast(isNight() ? 'Night' : 'Day'); }
   if (e.code === 'KeyQ') { qi = (qi + 1) % 3; applyQuality(); toast(`${QUALITY[qi].name} graphics`); }
   if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyP') toggleMpPanel();
+  if (e.code === 'KeyH') {
+    const p = state.mode === 'drive' ? drive.obj.position : player.position;
+    sfx.horn({ x: p.x, y: 1, z: p.z }, 0.6); if (mp) mp.horn();
+  }
   if (e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -839,6 +852,17 @@ function updateFoot(dt) {
   state.pos.x += state.vel.x * dt; state.pos.z += state.vel.z * dt; state.pos.y += state.vy * dt;
   resolveCircle(state.pos, 0.35, nearby(state.pos.x, state.pos.z, 3, tmpList));
   resolveTrafficFoot(state.pos, 0.35);
+  if (mp) for (const ob of mp.obstacles()) {
+    if (ob.kind === 'car') {
+      const [cl, cw] = ob.dims, fx = Math.cos(ob.h), fz = -Math.sin(ob.h), sx = Math.sin(ob.h), sz = Math.cos(ob.h);
+      const dx = state.pos.x - ob.x, dz = state.pos.z - ob.z, lx = dx * fx + dz * fz, lz = dx * sx + dz * sz;
+      let ex = lx - clamp(lx, -cl / 2, cl / 2), ez = lz - clamp(lz, -cw / 2, cw / 2); const d = Math.hypot(ex, ez);
+      if (d < 0.35 && d > 1e-6) { ex /= d; ez /= d; state.pos.x += (ex * fx + ez * sx) * (0.35 - d); state.pos.z += (ex * fz + ez * sz) * (0.35 - d); }
+    } else {
+      const dx = state.pos.x - ob.x, dz = state.pos.z - ob.z, d = Math.hypot(dx, dz);
+      if (d < 0.7 && d > 1e-6) { state.pos.x += dx / d * (0.7 - d); state.pos.z += dz / d * (0.7 - d); }
+    }
+  }
   const gy = groundAt(state.pos.x, state.pos.z);
   const wasAir = !state.grounded;
   if (state.pos.y <= gy) { state.pos.y = gy; state.vy = 0; state.grounded = true; if (wasAir) sfx.footstep(surfaceAt(state.pos.x, state.pos.z), 1.6); }
@@ -872,8 +896,65 @@ function makeCarObject(md, color) {
   }
   return g;
 }
+function nearestTrafficCar(maxD) {
+  let best = null, bd = maxD;
+  for (const t of traffic) {
+    if (!t.active) continue;
+    const [cl, cw] = CAR_MODELS[t.model].dims, fx = Math.cos(t.h), fz = -Math.sin(t.h);
+    const dx = state.pos.x - t.x, dz = state.pos.z - t.z;
+    const lx = dx * fx + dz * fz, lz = dx * Math.sin(t.h) + dz * Math.cos(t.h);
+    const d = Math.hypot(Math.max(0, Math.abs(lx) - cl / 2), Math.max(0, Math.abs(lz) - cw / 2));
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+function stealCar(t) {
+  // carjack: the driver is pulled out (and is not pleased), you take the wheel
+  const md = CAR_MODELS[t.model];
+  let ci = md.colors.findIndex((c) => c.equals(t.color)); if (ci < 0) ci = 0;
+  const pos = { x: t.x, y: 1.2, z: t.z };
+  t.active = false;
+  drive.obj = makeCarObject(md, md.colors[ci]); drive.obj.position.set(t.x, 0, t.z);
+  drive.h = t.h; drive.model = md; drive.colorIdx = ci; drive.collider = null; drive.parkedIdx = -1; scene.add(drive.obj);
+  drive.v = 0; drive.steer = 0;
+  state.mode = 'drive'; player.visible = false;
+  $('speedo').style.display = 'block';
+  cam.dist = 7.5; cam.pitch = 0.22;
+  sfx.horn(pos, 0.4);
+  setTimeout(() => sfx.shout(pos), 350);
+  toast(`You stole a ${md.label}! E to get out`);
+}
+const ride = { id: null };
+function enterAsPassenger(ob) {
+  ride.id = ob.id; state.mode = 'passenger'; player.visible = false;
+  cam.dist = 7.5; cam.pitch = 0.22;
+  toast(`Riding with ${ob.name} — E to get out`);
+}
+function exitPassenger() {
+  const r = mp && mp.remotes.get(ride.id);
+  const x = r ? r.x : state.pos.x, z = r ? r.z : state.pos.z, h = r ? r.h : 0;
+  const off = 2.0, rx = Math.sin(h), rz = Math.cos(h);
+  state.pos.set(x + rx * off, groundAt(x + rx * off, z + rz * off), z + rz * off);
+  resolveCircle(state.pos, 0.35, nearby(state.pos.x, state.pos.z, 5, tmpList));
+  state.vel.set(0, 0, 0); state.heading = h;
+  ride.id = null; state.mode = 'foot'; player.visible = true;
+  cam.dist = 4.6; cam.pitch = 0.28;
+}
+function updatePassenger(dt) {
+  const r = mp && mp.remotes.get(ride.id);
+  if (!r || !r.car) { toast('The driver got out'); exitPassenger(); return; }
+  state.pos.set(r.x, groundAt(r.x, r.z), r.z);
+  player.position.copy(state.pos);
+  state.speed = 0;
+}
 function interact() {
   if (state.mode === 'drive') return exitCar();
+  if (state.mode === 'passenger') return exitPassenger();
+  // a friend's car in multiplayer: hop in as a passenger
+  if (mp) for (const ob of mp.obstacles()) {
+    if (ob.kind !== 'car') continue;
+    if (Math.hypot(ob.x - state.pos.x, ob.z - state.pos.z) < ob.dims[0] / 2 + 2.2) { enterAsPassenger(ob); return; }
+  }
   // nearest parked / free car within 3.2 m
   let best = null, bd = 3.2;
   for (const c of nearby(state.pos.x, state.pos.z, 5, tmpList)) {
@@ -882,17 +963,21 @@ function interact() {
     const d = Math.hypot(state.pos.x - cx, state.pos.z - cz) - 1.2;
     if (d < bd) { bd = d; best = c; }
   }
-  if (!best) return;
+  if (!best) {
+    const t = nearestTrafficCar(2.2);
+    if (t) stealCar(t);
+    return;
+  }
   if (best.tag.free) {
     const fc = best.tag.free;
-    drive.obj = fc.obj; drive.h = fc.h; drive.model = fc.model; drive.collider = best; best.off = true;
+    drive.obj = fc.obj; drive.h = fc.h; drive.model = fc.model; drive.colorIdx = fc.colorIdx || 0; drive.collider = best; best.off = true;
     freeCars.splice(freeCars.indexOf(fc), 1);
   } else {
     const i = best.tag.car; const [x, y, r] = DATA.cars[i];
     const ref = parkedIndex.get(i), md = CAR_MODELS[modelFor(i)];
     best.off = true; setLod(i, false); nearTimer = 0;   // hides both LOD and near-pool copies
     const ci = ref.bucket.items[ref.i].colorIdx;
-    drive.obj = makeCarObject(md, md.colors[ci]); drive.obj.position.set(x, 0, -y); drive.h = r; drive.model = md; scene.add(drive.obj);
+    drive.obj = makeCarObject(md, md.colors[ci]); drive.obj.position.set(x, 0, -y); drive.h = r; drive.model = md; drive.colorIdx = ci; drive.parkedIdx = i; scene.add(drive.obj);
     drive.collider = null;
     toast(`${md.label} · ${md.colorNames[ci] || ''}`);
   }
@@ -911,11 +996,11 @@ function exitCar() {
   state.pos.set(o.position.x - rx * off, groundAt(o.position.x - rx * off, o.position.z - rz * off), o.position.z - rz * off);
   resolveCircle(state.pos, 0.35, nearby(state.pos.x, state.pos.z, 4, tmpList));
   state.vel.set(0, 0, 0); state.heading = drive.h + Math.PI / 2;
-  const fc = { obj: o, h: drive.h, model: drive.model };
+  const fc = { obj: o, h: drive.h, model: drive.model, colorIdx: drive.colorIdx };
   fc.collider = addOBB(o.position.x, o.position.z, drive.h, cl / 2 + 0.05, cw / 2 + 0.05, 1.5, { free: fc });
   freeCars.push(fc);
   drive.obj = null; state.mode = 'foot'; player.visible = true;
-  sfx.setEngine(false, 800, 0); sfx.setScreech(0);
+  sfx.setEngine(false, 800, 0);
   $('speedo').style.display = 'none';
   cam.dist = 4.6; cam.pitch = 0.28;
 }
@@ -975,19 +1060,27 @@ function updateDrive(dt) {
     if (closing > 1.8) carCrash(t, closing);
     if (closing > impact) impact = closing;
   }
+  if (mp) for (const ob of mp.obstacles()) {
+    if (Math.abs(ob.x - o.position.x) > 8 || Math.abs(ob.z - o.position.z) > 8) continue;
+    const r = ob.kind === 'car' ? satRect(o.position.x, o.position.z, drive.h, hl, hw, ob.x, ob.z, ob.h, ob.dims[0] / 2, ob.dims[1] / 2)
+                                : satRect(o.position.x, o.position.z, drive.h, hl, hw, ob.x, ob.z, 0, 0.3, 0.3);
+    if (!r) continue;
+    o.position.x += r.nx * r.depth; o.position.z += r.nz * r.depth;
+    const closing = -(vx * r.nx + vz * r.nz);
+    if (closing > impact) { impact = closing; impactPos = { x: ob.x, y: 0.9, z: ob.z }; }
+  }
   if (impact > 0.3) {
     drive.v *= impact > 8 ? 0.25 : impact > 3 ? 0.5 : 0.8;
     if (impact > 3 && impactPos && performance.now() - (drive.lastCrash || 0) > 350) { drive.lastCrash = performance.now(); sfx.crash(impact / 16, impactPos); }
   }
-  // tyre screech: hard cornering or hard braking at speed
-  const slip = Math.abs(v) * Math.abs(v) * Math.abs(Math.tan(drive.steer)) / 2.7;   // lateral acceleration (m/s²)
-  const braking = (keys.has('Space') && Math.abs(v) > 6) || (thr < 0 && v > 8) || (thr > 0 && v < -6);
-  sfx.setScreech(Math.max(clamp((slip - 6) / 6, 0, 1), braking ? clamp(Math.abs(v) / 18, 0.4, 1) : 0));
   // engine: simple 5-speed box
   const gears = [0, 7, 13, 20, 28, 50], av = Math.abs(v);
   let gi = 0; while (gi < 4 && av > gears[gi + 1]) gi++;
-  const rpm = 850 + clamp((av - gears[gi]) / (gears[gi + 1] - gears[gi]), 0, 1) * 4300 * (gi === 0 ? 0.9 : 0.75) + (thr ? 400 : 0);
-  sfx.setEngine(true, rpm, thr !== 0 ? 1 : 0.1);
+  // revs follow road speed through the gearbox; on throttle they lead a little, on lift-off they sag
+  const target = 820 + clamp((av - gears[gi]) / (gears[gi + 1] - gears[gi]), 0, 1) * 4300 * (gi === 0 ? 0.9 : 0.75) + (thr > 0 ? 350 : 0);
+  drive.rpm = lerp(drive.rpm || 820, target, clamp(dt * (target > (drive.rpm || 0) ? 4 : 2.5), 0, 1));
+  drive.load = lerp(drive.load || 0, thr !== 0 ? 1 : 0.05, clamp(dt * 6, 0, 1));
+  sfx.setEngine(true, drive.rpm, drive.load, av);
   o.position.y = lerp(o.position.y, groundAt(o.position.x, o.position.z), clamp(12 * dt, 0, 1));
   o.rotation.set(0, drive.h, 0);
   // body roll / pitch for weight transfer
@@ -1510,7 +1603,11 @@ function drawMinimap() {
 // ------------------------------------------------------------------------------------------ camera
 const camTarget = new THREE.Vector3();
 function updateCamera(dt) {
-  if (state.mode === 'drive') {
+  const rideCar = state.mode === 'passenger' && mp && mp.remotes.get(ride.id);
+  if (rideCar) {
+    if (performance.now() - cam.lastMouse > 1500) cam.yaw += wrapAngle(rideCar.h - Math.PI / 2 - cam.yaw) * clamp(3 * dt, 0, 1);
+    camTarget.set(rideCar.x, 1.5, rideCar.z);
+  } else if (state.mode === 'drive') {
     if (performance.now() - cam.lastMouse > 1500) cam.yaw += wrapAngle(drive.h - Math.PI / 2 - cam.yaw) * clamp(3 * dt, 0, 1);
     camTarget.set(drive.obj.position.x, 1.5, drive.obj.position.z);
   } else {
@@ -1561,9 +1658,16 @@ function updateHud(dt) {
   if (state.mode === 'foot') for (const c of nearby(state.pos.x, state.pos.z, 4, tmpList)) {
     if (c.tag && (c.tag.car !== undefined || c.tag.free) && !c.off) { const d2 = Math.hypot(state.pos.x - (c.x0 + c.x1) / 2, state.pos.z - (c.z0 + c.z1) / 2) - 1.2; if (d2 < 3.2) { near = c.tag.free ? c.tag.free.model.label : CAR_MODELS[modelFor(c.tag.car)].label; break; } }
   }
+  if (state.mode === 'foot') {
+    let rideName = null;
+    if (mp) for (const ob of mp.obstacles()) if (ob.kind === 'car' && Math.hypot(ob.x - state.pos.x, ob.z - state.pos.z) < ob.dims[0] / 2 + 2.2) { rideName = ob.name; break; }
+    if (rideName) near = `__ride__${rideName}`;      // riding with a friend takes priority
+    else if (!near) { const t = nearestTrafficCar(2.2); if (t) near = `__steal__${CAR_MODELS[t.model].label}`; }
+  }
   const pr = $('prompt');
   pr.style.display = near ? 'block' : 'none';
-  if (near) pr.innerHTML = `Press <b>E</b> to drive the ${near}`;
+  if (near) pr.innerHTML = near.startsWith('__ride__') ? `Press <b>E</b> to ride with ${near.slice(8)}`
+    : near.startsWith('__steal__') ? `Press <b>E</b> to steal the ${near.slice(9)}` : `Press <b>E</b> to drive the ${near}`;
   if (toastT && performance.now() > toastT) { $('toast').style.opacity = 0; toastT = 0; }
 }
 
@@ -1575,7 +1679,7 @@ function loop() {
   const dt = Math.min(clock.getDelta(), 1 / 20);
   simTime += dt;
   if (started && !mapOpen) {
-    if (state.mode === 'drive') updateDrive(dt); else updateFoot(dt);
+    if (state.mode === 'drive') updateDrive(dt); else if (state.mode === 'passenger') updatePassenger(dt); else updateFoot(dt);
   }
   mixer && mixer.update(dt);
   updateTime(started ? dt : 0);
@@ -1590,9 +1694,64 @@ function loop() {
   drawMinimap();
   updateHud(dt);
   sfx.listener(camera);
-  if (state.mode !== 'drive') { sfx.setEngine(false, 800, 0); sfx.setScreech(0); }
+  if (mp) mp.update(dt);
+  if (state.mode !== 'drive' && sfx.engOn) sfx.setEngine(false, 800, 0);
   renderer.render(scene, camera);
   stats.update();
+}
+
+// ------------------------------------------------------------------------------------------ multiplayer
+function setupMultiplayer() {
+  mp = new Multiplayer({
+    scene, sfx, toast, carModels: CAR_MODELS, makeCarObject, charScene: charRoot, clips: charClips, mapId: () => MAPID,
+    getLocal: () => state.mode === 'drive'
+      ? { x: drive.obj.position.x, y: drive.obj.position.y, z: drive.obj.position.z, h: drive.h, anim: 'idle', timeScale: 1,
+          drive: { model: CAR_MODELS.indexOf(drive.model), color: drive.colorIdx || 0, roll: drive.obj.rotation.z, parked: drive.parkedIdx ?? -1 } }
+      : { x: player.position.x, y: player.position.y, z: player.position.z, h: state.heading,
+          anim: current ? current.getClip().name : 'idle', timeScale: current ? current.timeScale : 1, drive: null,
+          ride: state.mode === 'passenger' ? ride.id : null },
+    onStatus: updateMpUi,
+    onTakeParked: (i) => {   // another player drove off in a parked car: remove our copy of it from the kerb
+      const c = parkedColliders.get(i);
+      if (c && !c.off) { c.off = true; setLod(i, false); nearTimer = 0; }
+    },
+  });
+  let saved = '';
+  try { saved = localStorage.getItem('srm.mp.name') || ''; } catch (e) { /* ignore */ }
+  const qRoom = new URLSearchParams(location.search).get('room') || '';
+  $('mpname').value = $('mpname2').value = saved;
+  $('mproom').value = $('mproom2').value = qRoom.toUpperCase();
+  $('mpjoin').onclick = () => { mp.join($('mproom2').value, $('mpname2').value || 'Player'); };
+  $('mpcreate').onclick = () => {
+    const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+    $('mproom2').value = code; mp.join(code, $('mpname2').value || 'Player');
+  };
+  $('mpleave').onclick = () => mp.leave();
+  $('mpcopy').onclick = async () => {
+    if (!mp.room) { toast('Join or create a room first'); return; }
+    const url = `${location.origin}${location.pathname}?map=${MAPID}&room=${mp.room}`;
+    try { await navigator.clipboard.writeText(url); toast('Invite link copied'); } catch (e) { prompt('Copy this invite link:', url); }
+  };
+  setInterval(updateMpUi, 1000);
+}
+let mpOpen = false;
+function toggleMpPanel() {
+  mpOpen = !mpOpen;
+  $('mppanel').style.display = mpOpen ? 'block' : 'none';
+  if (mpOpen) { document.exitPointerLock(); $('mpname2').value = mp.name || $('mpname2').value; }
+  else if (!mapOpen) canvas.requestPointerLock();
+}
+function updateMpUi() {
+  if (!mp) return;
+  const n = mp.count();
+  const st = mp.status === 'online' ? `Online · room <b>${mp.room}</b> · ${n + 1} player${n ? 's' : ''}` :
+    mp.status === 'offline' ? 'Offline — enter a room code and Join, or Create a new room.' :
+    mp.status === 'error' ? 'Could not reach the multiplayer server (it runs on the online Vercel version).' : `${mp.status[0].toUpperCase()}${mp.status.slice(1)}…`;
+  $('mpstatus').innerHTML = st;
+  const b = $('mpbadge');
+  b.style.display = mp.status === 'offline' ? 'none' : 'block';
+  b.innerHTML = mp.status === 'online' ? `👥 ${mp.room} · ${n + 1}` : `👥 ${mp.status}`;
+  $('mplist').innerHTML = `<li>${mp.name || 'You'} (you)</li>` + mp.list().map((p) => `<li>${p.name}${p.driving ? ' · driving' : ''}${p.mapOk ? '' : ' · other map'}</li>`).join('');
 }
 
 // test hook (used by automated checks; harmless in normal play)
@@ -1606,7 +1765,7 @@ window.__game = {
   get fps() { return fpsAvg; },
   get info() { const r = renderer.info.render; return { calls: r.calls, tris: r.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; },
   state, cam, keys, traffic, G, teleport: (x, z) => teleport(x, z), setTime: (t) => { timeOfDay = t; updateTime(0, true); },
-  interact: () => interact(), get mode() { return state.mode; }, get anim() { return current && current.getClip().name; },
+  interact: () => interact(), get mode() { return state.mode; }, get mp() { return mp; }, get anim() { return current && current.getClip().name; },
 };
 let _fc = 0, _ft = performance.now();
 (function fpsLoop() { _fc++; const n = performance.now(); if (n - _ft > 1000) { fpsAvg = _fc * 1000 / (n - _ft); _fc = 0; _ft = n; } requestAnimationFrame(fpsLoop); })();

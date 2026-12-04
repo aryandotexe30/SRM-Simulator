@@ -172,7 +172,7 @@ class Car:
         ob["colors"] = [c for c, _ in S["colors"].values()]
         ob["color_names"] = list(S["colors"].keys())
         ob["color_weights"] = [w for _, w in S["colors"].values()]
-        seat_s = S["windscreen"][1] + 0.55
+        seat_s = S["seat_s"][0] - 0.07 if S.get("seat_s") else S["windscreen"][1] + 0.55
         ob["driver"] = [self.x(seat_s), -(S["W"] / 2 - 0.42), self.geo["zb"](self.x(seat_s)) + 0.42]
         return ob
 
@@ -347,9 +347,13 @@ class Car:
             f.material_index = C.MI[mat]
         C.rounded_box(bm, (sx + 0.12, sy, sz - 0.05), (0.25, 0.05, 0.05), mat, 0.01)
         # seats: two fronts + rear bench (+ third row for long SUVs)
-        rows = [(ws_top + 0.62, [sy, -sy]), (ws_top + 1.45, [0])]
-        if S["L"] > 4.4:
-            rows.append((ws_top + 2.2, [0]))
+        if S.get("seat_s"):          # explicit seat positions (front, rear) for cabins that don't follow the default
+            fs, rs = S["seat_s"]
+            rows = [(fs, [sy, -sy]), (rs, [0])]
+        else:
+            rows = [(ws_top + 0.62, [sy, -sy]), (ws_top + 1.45, [0])]
+            if S["L"] > 4.4:
+                rows.append((ws_top + 2.2, [0]))
         for (ss, ys) in rows:
             for yy in ys:
                 wdt = 0.52 if yy != 0 else W - 0.42
@@ -358,4 +362,5 @@ class Car:
                 if yy != 0 or True:
                     C.rounded_box(bm, (self.x(ss + 0.28), yy if yy else 0.3, zfloor + 0.95), (0.1, 0.24, 0.18), mat, 0.04)
         # rear parcel shelf / boot cover
-        C.rounded_box(bm, (self.x(S["L"] - 0.35), 0, belt - 0.02), (0.45, W - 0.3, 0.03), mat, 0.01)
+        shelf = S.get("shelf_s", S["L"] - 0.35)
+        C.rounded_box(bm, (self.x(shelf), 0, belt - 0.02), (0.3, W - 0.3, 0.03), mat, 0.01)

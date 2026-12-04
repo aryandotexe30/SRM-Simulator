@@ -45,6 +45,18 @@
   #mapchoice button span { font-size: 12px; color: var(--dim); }
   #mapchoice.picked button { opacity: .35; pointer-events: none; }
   #mapchoice.picked button.on { opacity: 1; border-color: var(--accent); }
+  #mpbox { margin: 0 0 14px; }
+  .mprow { display: flex; gap: 8px; margin-bottom: 8px; }
+  .mprow input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: var(--ink); font: inherit; font-size: 14px; }
+  .mprow button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+  .mprow button:hover { border-color: var(--accent); }
+  .mphint { font-size: 12px; color: var(--dim); margin: 2px 0 0; }
+  #mpbadge { top: 70px; right: 16px; font-size: 13px; background: var(--panel); padding: 5px 10px; border-radius: 8px; display: none; }
+  #mppanel { position: fixed; right: 16px; top: 110px; width: min(340px, calc(100vw - 32px)); background: rgba(16,18,22,.92); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 14px 16px; z-index: 6; display: none; }
+  #mppanel h3 { margin: 0 0 6px; font-size: 17px; }
+  #mpstatus { font-size: 13px; color: var(--dim); margin-bottom: 10px; }
+  #mplist { list-style: none; padding: 0; margin: 4px 0 8px; font-size: 13px; max-height: 160px; overflow: auto; }
+  #mplist li { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
   #attrib { left: 86px; bottom: 6px; font-size: 11px; color: var(--dim); display: none; }
 </style>
 <script type="importmap">
@@ -64,6 +76,16 @@
 <div id="prompt" class="hud"></div>
 <div id="toast" class="hud"></div>
 <div id="crosshair" class="hud"></div>
+<div id="mpbadge" class="hud"></div>
+<div id="mppanel">
+  <h3>Multiplayer</h3>
+  <div id="mpstatus">Offline</div>
+  <div class="mprow"><input id="mpname2" maxlength="16" placeholder="Your name"><input id="mproom2" maxlength="12" placeholder="Room code"></div>
+  <div class="mprow"><button id="mpjoin">Join room</button><button id="mpcreate">Create new room</button></div>
+  <div class="mprow"><button id="mpcopy">Copy invite link</button><button id="mpleave">Leave</button></div>
+  <ul id="mplist"></ul>
+  <p class="mphint">Share the room code or invite link. <b>P</b> closes this panel.</p>
+</div>
 <div id="attrib" class="hud">Map data © OpenStreetMap contributors (ODbL)</div>
 
 <div id="bigmap"><canvas id="mapcanvas" width="1000" height="1000"></canvas><p>Click anywhere to travel there · <b>M</b> to close</p></div>
@@ -76,6 +98,10 @@
       <button data-map="srm"><b>SRM Kattankulathur</b><span>Real 5 × 5 km map from OpenStreetMap · Potheri · GST Road · Guduvancheri</span></button>
       <button data-map="city"><b>Open City</b><span>Fictional 5 × 5 km metropolis</span></button>
     </div>
+    <div id="mpbox">
+      <div class="mprow"><input id="mpname" maxlength="16" placeholder="Your name"><input id="mproom" maxlength="12" placeholder="Room code (optional)"></div>
+      <div class="mphint">Multiplayer: enter the same room code as your friends (or create one after you start with <b>P</b>). Leave empty to play solo.</div>
+    </div>
     <div class="bar"><i id="bar"></i></div>
     <div id="status">Loading…</div>
     <div class="keys">
@@ -87,6 +113,7 @@
       <kbd>M</kbd><span>City map (click to travel)</span>
       <kbd>N</kbd><span>Jump between day and night · <kbd>[</kbd> <kbd>]</kbd> change time</span>
       <kbd>Q</kbd><span>Graphics quality</span>
+      <kbd>P</kbd><span>Multiplayer panel · <kbd>H</kbd> horn</span>
       <kbd>Esc</kbd><span>Release the mouse</span>
     </div>
     <button id="play" disabled>Choose a map</button>
